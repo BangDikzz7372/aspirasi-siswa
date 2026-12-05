@@ -1,0 +1,600 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Aspirasi Siswa</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: kepala halaman (judul + jam papan tulis), tiga tab (Kirim, Papan, Admin), konten satu kolom di HP dan dua kolom di layar lebar. */
+:root{
+  --bg:#F1F4F2; --surface:#FFFFFF; --surface-2:#E7EDEA; --ink:#14211C; --muted:#4F615A; --line:#CFDAD5;
+  --board:#1E4A3C; --board-ink:#F2F7F4; --chalk:#BFD9CD;
+  --pencil:#F3C23C; --pencil-ink:#3A2C00;
+  --danger:#B3261E; --danger-bg:#FBE9E7; --ok:#176C45; --ok-bg:#DFF1E7; --focus:#2A6FDB;
+  --f-display:'Bricolage Grotesque','Plus Jakarta Sans',system-ui,sans-serif;
+  --f-body:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --f-mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0E1613; --surface:#16221E; --surface-2:#1D2C27; --ink:#E6EEEA; --muted:#A3B6AE; --line:#2C3C36;
+    --board:#0B2B22; --board-ink:#E6F2EC; --chalk:#A9CDBF;
+    --danger:#FF9B93; --danger-bg:#3A1B19; --ok:#7BD6A6; --ok-bg:#153226; --focus:#7FB0FF;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0E1613; --surface:#16221E; --surface-2:#1D2C27; --ink:#E6EEEA; --muted:#A3B6AE; --line:#2C3C36;
+  --board:#0B2B22; --board-ink:#E6F2EC; --chalk:#A9CDBF;
+  --danger:#FF9B93; --danger-bg:#3A1B19; --ok:#7BD6A6; --ok-bg:#153226; --focus:#7FB0FF;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{
+  background:var(--bg); color:var(--ink); font:15px/1.55 var(--f-body); margin:0;
+  padding-left:max(16px,env(safe-area-inset-left,0px)); padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-block:20px 56px;
+}
+.wrap{max-width:980px;margin:0 auto;display:grid;gap:20px}
+h1,h2,h3{font-family:var(--f-display);margin:0;text-wrap:balance;line-height:1.15}
+p{margin:0}
+button,input,textarea,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+
+/* kepala */
+.top{display:flex;flex-wrap:wrap;gap:16px;align-items:stretch;justify-content:space-between}
+.brand{display:grid;gap:6px;align-content:center;min-width:0}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.brand h1{font-size:clamp(30px,7vw,44px);font-weight:700}
+.brand p{color:var(--muted);max-width:44ch}
+.clock{background:var(--board);color:var(--board-ink);border-radius:14px;padding:14px 20px;display:grid;gap:2px;min-width:210px;border:1px solid transparent}
+.clock b{font:500 34px/1.1 var(--f-mono);font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.clock span{color:var(--chalk);font-size:13px}
+
+/* tab */
+.tabs{display:flex;gap:6px;border-bottom:1.5px solid var(--line);overflow-x:auto}
+.tabs a{display:inline-flex;gap:8px;align-items:center;padding:10px 16px;text-decoration:none;color:var(--muted);font-weight:600;border-bottom:3px solid transparent;margin-bottom:-1.5px;white-space:nowrap}
+.tabs a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--pencil)}
+.count{background:var(--pencil);color:var(--pencil-ink);font-size:12px;font-weight:700;border-radius:99px;padding:1px 8px;font-variant-numeric:tabular-nums}
+
+/* banner status */
+.banner{border:1.5px solid var(--line);background:var(--surface-2);border-radius:10px;padding:10px 14px;color:var(--muted)}
+.banner.bad{background:var(--danger-bg);border-color:transparent;color:var(--danger)}
+
+/* kartu umum */
+.cols{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:24px;align-items:start}
+.panel{background:var(--surface);border:1.5px solid var(--line);border-radius:14px;padding:20px;display:grid;gap:16px;min-width:0}
+.panel h2{font-size:22px}
+.sub{color:var(--muted);font-size:14px}
+
+/* form */
+form{display:grid;gap:16px}
+fieldset{border:0;padding:0;margin:0;display:grid;gap:8px;min-width:0}
+legend,label.l{font-weight:600;font-size:14px;padding:0}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.opt{position:relative}
+.opt input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.opt span{display:block;padding:9px 16px;border:1.5px solid var(--line);border-radius:10px;font-weight:600;background:var(--surface)}
+.opt input:checked+span{background:var(--board);border-color:var(--board);color:var(--board-ink)}
+.opt input:focus-visible+span{outline:3px solid var(--focus);outline-offset:2px}
+.field{display:grid;gap:6px}
+textarea,input[type=text]{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg)}
+textarea{resize:vertical;min-height:130px}
+.meta{display:flex;justify-content:space-between;gap:12px;font-size:12.5px;color:var(--muted)}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:14px}
+.check input{margin-top:3px;width:18px;height:18px;accent-color:var(--board)}
+.err{background:var(--danger-bg);color:var(--danger);border-radius:10px;padding:10px 12px;font-weight:500}
+
+/* tombol */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1.5px solid transparent;border-radius:10px;padding:10px 16px;font-weight:700;cursor:pointer;text-decoration:none;line-height:1.2;background:var(--board);color:var(--board-ink)}
+.btn.pencil{background:var(--pencil);color:var(--pencil-ink)}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn.warn{background:transparent;color:var(--danger);border-color:var(--line)}
+.btn.sm{padding:7px 12px;font-size:13.5px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+
+/* chip & status */
+.chip{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.04em;padding:2px 10px;border-radius:99px;border:1.5px solid var(--line);color:var(--ink);background:var(--surface)}
+.chip.lomba{background:var(--pencil);border-color:var(--pencil);color:var(--pencil-ink)}
+.st{font-size:12.5px;font-weight:700;padding:2px 10px;border-radius:99px;background:var(--surface-2);color:var(--muted)}
+.st.ok{background:var(--ok-bg);color:var(--ok)}
+.st.bad{background:var(--danger-bg);color:var(--danger)}
+.tag{font-size:11.5px;font-weight:600;color:var(--muted);border:1px dashed var(--muted);border-radius:6px;padding:0 6px}
+.kode{font:500 12px var(--f-mono);color:var(--muted)}
+
+/* daftar pesan */
+.list{display:grid;gap:12px}
+.item{border:1.5px solid var(--line);border-radius:12px;padding:14px;display:grid;gap:10px;background:var(--surface);min-width:0}
+.item .head{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.item .head .grow{flex:1}
+.item .body{white-space:pre-wrap;overflow-wrap:anywhere}
+.reply{background:var(--surface-2);border-radius:10px;padding:10px 12px;display:grid;gap:4px}
+.reply strong{font-size:12.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.empty{border:1.5px dashed var(--line);border-radius:12px;padding:22px;color:var(--muted);text-align:center}
+
+/* papan */
+.board{background:var(--board);border-radius:16px;padding:18px;display:grid;gap:14px}
+.board-head{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;color:var(--board-ink)}
+.board-head h2{font-size:24px}
+.board-head p{color:var(--chalk);font-size:14px}
+.notes{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.note{background:var(--surface);color:var(--ink);border-radius:12px;padding:14px;display:grid;gap:10px;align-content:start;min-width:0}
+.note-top{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.note-text{overflow-wrap:anywhere;font-size:15.5px}
+.note-by{font-size:13px;color:var(--muted)}
+.board .empty{border-color:var(--chalk);color:var(--chalk)}
+
+/* admin */
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.fbtn{border:1.5px solid var(--line);background:var(--surface);border-radius:99px;padding:6px 14px;font-weight:600;cursor:pointer;font-size:14px}
+.fbtn[aria-pressed="true"]{background:var(--board);border-color:var(--board);color:var(--board-ink)}
+select{border:1.5px solid var(--line);border-radius:10px;padding:7px 10px;background:var(--surface)}
+
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;max-width:min(92vw,520px);z-index:20}
+
+@media (max-width:760px){
+  .cols{grid-template-columns:minmax(0,1fr)}
+  .clock{width:100%}
+}
+@media (prefers-reduced-motion:no-preference){ .btn,.fbtn,.opt span{transition:background .15s,border-color .15s} }
+.login{display:grid;gap:14px;max-width:420px}
+.foot{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;color:var(--muted);font-size:13px;border-top:1.5px solid var(--line);padding-top:14px}
+.foot a{color:var(--muted)}
+input[type=email],input[type=password]{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <span class="eyebrow">OSIS · Kotak aspirasi</span>
+      <h1>Aspirasi Siswa</h1>
+      <p>Kirim kritik, saran, dan ide lomba untuk sekolah. Pengurus OSIS membaca dan membalas.</p>
+    </div>
+    <div class="clock" role="timer" aria-label="Jam sekarang"><b id="jam">--:--:--</b><span id="tgl"></span></div>
+  </header>
+
+  <nav class="tabs" aria-label="Menu">
+    <a href="#kirim" id="t-kirim">Kirim pesan</a>
+    <a href="#papan" id="t-papan">Papan aspirasi</a>
+    <a href="#admin" id="t-admin" hidden>Admin <span class="count" id="n-baru" hidden>0</span></a>
+  </nav>
+
+  <div id="banner" class="banner" role="status" hidden></div>
+
+  <!-- KIRIM -->
+  <section id="p-kirim" class="cols">
+    <div class="panel">
+      <div><h2>Tulis aspirasimu</h2><p class="sub">Pesan masuk ke pengurus OSIS dulu. Kamu bebas memilih memakai nama atau anonim.</p></div>
+      <form id="form" novalidate>
+        <fieldset>
+          <legend>Jenis pesan</legend>
+          <div class="seg">
+            <label class="opt"><input type="radio" name="kat" value="Kritik" checked><span>Kritik</span></label>
+            <label class="opt"><input type="radio" name="kat" value="Saran"><span>Saran</span></label>
+            <label class="opt"><input type="radio" name="kat" value="Ide Lomba"><span>Ide Lomba</span></label>
+          </div>
+        </fieldset>
+        <div class="field">
+          <label class="l" for="isi">Pesanmu</label>
+          <textarea id="isi" maxlength="600" placeholder="Contoh: Bagaimana kalau ada lomba video pendek antar kelas saat Bulan Bahasa?"></textarea>
+          <div class="meta"><span id="hitung">0/600</span><span>Pakai bahasa yang sopan ya.</span></div>
+        </div>
+        <fieldset>
+          <legend>Dikirim sebagai</legend>
+          <div class="seg">
+            <label class="opt"><input type="radio" name="as" value="nama" checked><span>Nama saya</span></label>
+            <label class="opt"><input type="radio" name="as" value="anon"><span>Anonim</span></label>
+          </div>
+        </fieldset>
+        <div class="field" id="namaWrap">
+          <label class="l" for="nama">Nama dan kelas</label>
+          <input type="text" id="nama" maxlength="40" placeholder="Contoh: Rani, XI IPS 2" autocomplete="off">
+        </div>
+        <div class="field" id="kodeWrap" hidden>
+          <label class="l" for="kodeSekolah">Kode sekolah</label>
+          <input type="text" id="kodeSekolah" maxlength="30" placeholder="Tanya kode ke pengurus OSIS" autocomplete="off">
+        </div>
+        <label class="check"><input type="checkbox" id="papanOk" checked><span>Boleh ditayangkan di Papan Aspirasi setelah dicek admin. Kalau anonim, namamu tidak ditampilkan.</span></label>
+        <div id="err" class="err" role="alert" hidden></div>
+        <div><button class="btn pencil" id="kirimBtn" type="submit">Kirim ke OSIS</button></div>
+      </form>
+    </div>
+    <div class="panel">
+      <div><h2>Pesan saya</h2><p class="sub">Balasan dari OSIS muncul di sini. Pesan tersimpan di perangkat ini, jadi buka dari HP yang sama.</p></div>
+      <div id="mine" class="list"></div>
+    </div>
+  </section>
+
+  <!-- PAPAN -->
+  <section id="p-papan" hidden>
+    <div class="board">
+      <div class="board-head">
+        <div><h2>Papan Aspirasi</h2><p>Aspirasi yang sudah dicek admin. Terbuka untuk dibaca semua siswa.</p></div>
+        <a class="btn pencil sm" id="shareAll" target="_blank" rel="noopener">Sebarkan ke grup WhatsApp</a>
+      </div>
+      <div id="notes" class="notes"></div>
+    </div>
+  </section>
+
+  <!-- ADMIN -->
+  <section id="p-admin" hidden>
+    <div class="panel" id="adminLoginBox" hidden>
+      <div><h2>Masuk admin</h2><p class="sub">Khusus pengurus OSIS dan guru pembina.</p></div>
+      <form id="loginForm" class="login" novalidate>
+        <div class="field"><label class="l" for="email">Email</label><input type="email" id="email" autocomplete="username"></div>
+        <div class="field"><label class="l" for="sandi">Kata sandi</label><input type="password" id="sandi" autocomplete="current-password"></div>
+        <div id="loginErr" class="err" role="alert" hidden></div>
+        <div><button class="btn" id="loginBtn" type="submit">Masuk</button></div>
+      </form>
+    </div>
+    <div class="panel" id="adminBox" hidden>
+      <div class="row" style="justify-content:space-between">
+        <div><h2>Kotak masuk admin</h2><p class="sub">Balas, tayangkan ke papan, atau sembunyikan pesan yang tidak sopan.</p></div>
+        <button class="btn ghost sm" id="logoutBtn" type="button">Keluar</button>
+      </div>
+      <div class="filters" id="filters"></div>
+      <div id="adminList" class="list"></div>
+    </div>
+  </section>
+
+  <footer class="foot"><span>Aspirasi Siswa · OSIS</span><a href="#admin" id="adminLink">Masuk admin</a></footer>
+</div>
+<div id="toast" role="status" hidden></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script>if(!window.supabase){document.write('<script src="https://unpkg.com/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"><\/script>');}</script>
+<script>
+(function(){
+'use strict';
+
+/* ================= PENGATURAN: isi tiga baris ini ================= */
+var SUPABASE_URL='https://zymigitxxtyrfccdlhuh.supabase.co';
+var SUPABASE_ANON_KEY='sb_publishable_dUh8Lzdcl3mG-RGE2TAHiw_6S6KXYio';
+var BUTUH_KODE=false;   // true jika kode sekolah diaktifkan di database (lihat PANDUAN.md)
+/* ================================================================== */
+
+var configured=/^https?:\/\//.test(SUPABASE_URL)&&SUPABASE_ANON_KEY.indexOf('GANTI')!==0;
+var sb=null;
+if(configured&&window.supabase){sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);}
+
+var S={token:getToken(),isAdmin:false,mine:[],all:[],papan:[],ok:{papan:false,mine:false,all:false},err:false,fStatus:'semua',fKat:'semua',drafts:{}};
+
+function getToken(){
+  try{
+    var t=localStorage.getItem('aspirasi.token');
+    if(!t){t=uuid(); localStorage.setItem('aspirasi.token',t);}
+    return t;
+  }catch(e){return uuid();}
+}
+function uuid(){
+  if(window.crypto&&crypto.randomUUID) return crypto.randomUUID();
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,function(c){var r=Math.random()*16|0;return (c==='x'?r:(r&3|8)).toString(16);});
+}
+
+var KASAR=['anjing','anjg','asu','bangsat','bajingan','brengsek','kampret','keparat','sialan','babi','monyet','kontol','memek','ngentot','jancok','jancuk','goblok','tolol','idiot','dungu','bodoh','tai','taik','setan'];
+function $(s){return document.querySelector(s);}
+function h(tag,props){
+  var e=document.createElement(tag), p=props||{};
+  Object.keys(p).forEach(function(k){
+    var v=p[k];
+    if(v==null||v===false) return;
+    if(k==='class') e.className=v;
+    else if(k==='text') e.textContent=v;
+    else if(k.indexOf('on')===0) e.addEventListener(k.slice(2),v);
+    else if(v===true) e.setAttribute(k,'');
+    else e.setAttribute(k,v);
+  });
+  for(var i=2;i<arguments.length;i++){
+    var c=arguments[i];
+    if(c==null||c===false) continue;
+    e.append(c.nodeType?c:document.createTextNode(String(c)));
+  }
+  return e;
+}
+function fmtTime(x){
+  try{return new Date(x).toLocaleString('id-ID',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});}catch(e){return '';}
+}
+function toast(msg){
+  var t=$('#toast'); t.textContent=msg; t.hidden=false;
+  clearTimeout(toast._t); toast._t=setTimeout(function(){t.hidden=true;},3500);
+}
+function errMsg(e){
+  var m=String((e&&e.message)||e||'');
+  if(m.indexOf('KODE_SALAH')>=0) return 'Kode sekolah salah. Tanya ke pengurus OSIS.';
+  if(m.indexOf('TERLALU_CEPAT')>=0) return 'Tunggu 30 detik sebelum mengirim lagi.';
+  if(m.indexOf('KASAR')>=0) return 'Pesanmu mengandung kata yang tidak sopan. Ganti dulu, lalu kirim lagi.';
+  if(m.indexOf('ISI_TIDAK_VALID')>=0) return 'Pesan harus 10 sampai 600 karakter.';
+  if(m.indexOf('NAMA_KOSONG')>=0) return 'Isi namamu, atau pilih Anonim.';
+  if(m.indexOf('Invalid login')>=0) return 'Email atau kata sandi salah.';
+  if(m==='BUKAN_ADMIN') return 'Akun ini bukan admin.';
+  return 'Gagal menyimpan. Periksa koneksi lalu coba lagi.';
+}
+function statusOf(i){return i.hidden?'hidden':(i.balasan?'dibalas':'baru');}
+function pageUrl(){try{return location.href.split('#')[0];}catch(e){return '';}}
+function waLink(text){return 'https://wa.me/?text='+encodeURIComponent(text);}
+
+/* ---------- filter kata tidak sopan (di browser, server memeriksa lagi) ---------- */
+var LEET={'0':'o','1':'i','3':'e','4':'a','5':'s','7':'t','@':'a','$':'s'};
+function kolaps(s){return s.replace(/(.)\1+/g,'$1');}
+var KASAR_K=KASAR.map(function(w){return {asli:w,k:kolaps(w)};});
+function cariKasar(teks){
+  var n=String(teks).toLowerCase().replace(/[013457@$]/g,function(c){return LEET[c];}).replace(/[^a-z]+/g,' ').trim();
+  if(!n) return [];
+  var tok=n.split(' '), cek=tok.slice(), run='';
+  tok.forEach(function(t){
+    if(t.length===1){run+=t;} else {if(run.length>2) cek.push(run); run='';}
+  });
+  if(run.length>2) cek.push(run);
+  var hit=[];
+  cek.forEach(function(t){
+    var tk=kolaps(t);
+    KASAR_K.forEach(function(w){if(tk===w.k&&hit.indexOf(w.asli)<0) hit.push(w.asli);});
+  });
+  return hit;
+}
+
+/* ---------- jam ---------- */
+function tick(){
+  var d=new Date(), p=function(n){return String(n).padStart(2,'0');};
+  $('#jam').textContent=p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds());
+  try{$('#tgl').textContent=d.toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'});}catch(e){}
+}
+
+/* ---------- tab ---------- */
+function currentTab(){
+  var t=location.hash.slice(1);
+  return (t==='papan'||t==='admin')?t:'kirim';
+}
+function renderTabs(){
+  var t=currentTab();
+  ['kirim','papan','admin'].forEach(function(k){
+    var a=$('#t-'+k);
+    if(t===k) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current');
+    $('#p-'+k).hidden=(t!==k);
+  });
+  $('#t-admin').hidden=!S.isAdmin;
+  $('#adminLink').hidden=S.isAdmin;
+  var baru=S.all.filter(function(i){return statusOf(i)==='baru';}).length;
+  var c=$('#n-baru'); c.textContent=baru; c.hidden=!(S.isAdmin&&baru>0);
+  $('#adminLoginBox').hidden=S.isAdmin;
+  $('#adminBox').hidden=!S.isAdmin;
+}
+function renderBanner(){
+  var b=$('#banner'), m='', bad=false;
+  if(!configured){m='Belum dikonfigurasi. Isi SUPABASE_URL dan SUPABASE_ANON_KEY di index.html (lihat PANDUAN.md).';bad=true;}
+  else if(!sb){m='Pustaka Supabase gagal dimuat. Periksa koneksi internet.';bad=true;}
+  else if(S.err){m='Data belum bisa dimuat. Mencoba lagi otomatis...';bad=true;}
+  b.textContent=m; b.hidden=!m; b.className='banner'+(bad?' bad':'');
+  $('#kirimBtn').disabled=!sb;
+}
+
+/* ---------- komponen ---------- */
+function chip(kat){return h('span',{class:'chip'+(kat==='Ide Lomba'?' lomba':''),text:kat});}
+
+function renderMine(){
+  var box=$('#mine'); box.replaceChildren();
+  if(!S.ok.mine&&sb){box.append(h('div',{class:'empty',text:'Memuat pesanmu...'}));return;}
+  if(!S.mine.length){box.append(h('div',{class:'empty',text:'Belum ada pesan. Pesan yang kamu kirim akan muncul di sini beserta balasannya.'}));return;}
+  S.mine.forEach(function(i){
+    var st=statusOf(i), label=st==='hidden'?'Dihapus admin':(st==='dibalas'?'Sudah dibalas':'Menunggu dibaca');
+    box.append(h('article',{class:'item'},
+      h('div',{class:'head'},chip(i.kategori),h('span',{class:'st '+(st==='dibalas'?'ok':(st==='hidden'?'bad':'')),text:label}),
+        i.tayang?h('span',{class:'st ok',text:'Tayang di papan'}):null,
+        h('span',{class:'grow'}),h('span',{class:'sub',text:fmtTime(i.created_at)})),
+      st==='hidden'?h('p',{class:'sub',text:'Pesan ini disembunyikan karena tidak sesuai tata tertib. Tulis ulang dengan bahasa yang sopan.'}):h('p',{class:'body',text:i.isi}),
+      i.balasan&&st!=='hidden'?h('div',{class:'reply'},h('strong',{text:'Balasan OSIS'}),h('p',{text:i.balasan})):null
+    ));
+  });
+}
+
+function copyText(txt){
+  var done=function(){toast('Tautan disalin');};
+  var fallback=function(){toast('Salin tautan ini: '+txt);};
+  try{navigator.clipboard.writeText(txt).then(done,fallback);}catch(e){fallback();}
+}
+
+function renderPapan(){
+  var box=$('#notes'); box.replaceChildren();
+  $('#shareAll').href=waLink('Ada kotak aspirasi siswa untuk OSIS. Kirim kritik, saran, dan ide lomba di sini:\n'+pageUrl());
+  if(!S.ok.papan&&sb){box.append(h('div',{class:'empty',text:'Memuat papan...'}));return;}
+  if(!S.papan.length){box.append(h('div',{class:'empty',text:'Belum ada aspirasi di papan. Pesan yang sudah dicek admin akan tayang di sini.'}));return;}
+  S.papan.forEach(function(p){
+    var share=waLink('"'+p.isi+'"\n— '+(p.nama||'Anonim')+', Aspirasi Siswa\n'+pageUrl()+'#papan');
+    box.append(h('article',{class:'note'},
+      h('div',{class:'note-top'},chip(p.kategori)),
+      h('p',{class:'note-text',text:p.isi}),
+      h('div',{class:'note-by',text:(p.nama||'Anonim')+' · '+fmtTime(p.created_at)}),
+      p.balasan?h('div',{class:'reply'},h('strong',{text:'Balasan OSIS'}),h('p',{text:p.balasan})):null,
+      h('div',{class:'row'},
+        h('a',{class:'btn ghost sm',href:share,target:'_blank',rel:'noopener',text:'Bagikan ke WA'}),
+        h('button',{class:'btn ghost sm',type:'button',text:'Salin tautan',onclick:function(){copyText(pageUrl()+'#papan');}})
+      )
+    ));
+  });
+}
+
+/* ---------- admin ---------- */
+async function upd(id,patch){
+  var r=await sb.from('pesan').update(patch).eq('id',id);
+  if(r.error) throw r.error;
+}
+async function act(btn,fn,okMsg){
+  btn.disabled=true;
+  try{await fn(); await refresh(); if(okMsg) toast(okMsg);}
+  catch(e){toast(errMsg(e));}
+  btn.disabled=false;
+}
+
+function adminCard(it){
+  var st=statusOf(it), draft=S.drafts[it.id];
+  var ta=h('textarea',{'data-key':'r-'+it.id,'aria-label':'Balasan untuk pesan ini',rows:'3',maxlength:'600',placeholder:'Tulis balasan untuk siswa...',oninput:function(e){S.drafts[it.id]=e.target.value;}});
+  ta.value=(draft!==undefined)?draft:(it.balasan||'');
+  ta.style.minHeight='80px';
+  var kirim=h('button',{class:'btn sm',type:'button',text:it.balasan?'Ubah balasan':'Kirim balasan'});
+  kirim.addEventListener('click',function(){
+    var teks=ta.value.trim();
+    if(!teks){toast('Tulis balasannya dulu.');return;}
+    act(kirim,async function(){
+      await upd(it.id,{balasan:teks,balasan_at:new Date().toISOString()});
+      delete S.drafts[it.id];
+    },'Balasan terkirim');
+  });
+  var tayang=h('button',{class:'btn ghost sm',type:'button',text:it.tayang?'Tarik dari papan':'Tayangkan di papan'});
+  if(!it.tayang&&!it.boleh_papan){tayang.disabled=true;tayang.textContent='Siswa tidak mengizinkan tayang';}
+  if(it.hidden&&!it.tayang) tayang.disabled=true;
+  tayang.addEventListener('click',function(){
+    act(tayang,function(){return upd(it.id,{tayang:!it.tayang});},it.tayang?'Ditarik dari papan':'Tayang di papan');
+  });
+  var sembunyi=h('button',{class:'btn warn sm',type:'button',text:it.hidden?'Pulihkan':'Sembunyikan'});
+  sembunyi.addEventListener('click',function(){
+    act(sembunyi,function(){return upd(it.id,it.hidden?{hidden:false}:{hidden:true,tayang:false});},it.hidden?'Pesan dipulihkan':'Pesan disembunyikan');
+  });
+  return h('article',{class:'item'},
+    h('div',{class:'head'},chip(it.kategori),
+      h('span',{class:'st '+(st==='dibalas'?'ok':(st==='hidden'?'bad':'')),text:st==='hidden'?'Disembunyikan':(st==='dibalas'?'Sudah dibalas':'Belum dibalas')}),
+      it.tayang?h('span',{class:'st ok',text:'Tayang'}):null,
+      h('span',{class:'grow'}),
+      h('span',{class:'sub',text:(it.anonim?'Anonim':it.nama)+' · '+fmtTime(it.created_at)}),
+      it.anonim?h('span',{class:'kode',title:'Kode pengirim, untuk melacak penyalahgunaan',text:it.kode}):null),
+    h('p',{class:'body',text:it.isi}),
+    ta,
+    h('div',{class:'row'},kirim,tayang,sembunyi)
+  );
+}
+
+function renderAdmin(){
+  if(!S.isAdmin) return;
+  var ae=document.activeElement, key=ae&&ae.getAttribute&&ae.getAttribute('data-key'), s0=null,s1=null;
+  if(key){try{s0=ae.selectionStart;s1=ae.selectionEnd;}catch(e){}}
+  var fl=$('#filters'); fl.replaceChildren();
+  var cnt={semua:S.all.length,baru:0,dibalas:0,hidden:0};
+  S.all.forEach(function(i){cnt[statusOf(i)]++;});
+  [['semua','Semua'],['baru','Belum dibalas'],['dibalas','Sudah dibalas'],['hidden','Disembunyikan']].forEach(function(f){
+    fl.append(h('button',{class:'fbtn',type:'button','aria-pressed':String(S.fStatus===f[0]),text:f[1]+' ('+cnt[f[0]]+')',onclick:function(){S.fStatus=f[0];renderAdmin();}}));
+  });
+  var sel=h('select',{'aria-label':'Filter jenis pesan',onchange:function(e){S.fKat=e.target.value;renderAdmin();}});
+  [['semua','Semua jenis'],['Kritik','Kritik'],['Saran','Saran'],['Ide Lomba','Ide Lomba']].forEach(function(o){
+    var op=h('option',{value:o[0],text:o[1]}); if(S.fKat===o[0]) op.selected=true; sel.append(op);
+  });
+  fl.append(sel);
+  var box=$('#adminList'); box.replaceChildren();
+  if(!S.ok.all){box.append(h('div',{class:'empty',text:'Memuat pesan masuk...'}));return;}
+  var list=S.all.filter(function(i){
+    return (S.fStatus==='semua'||statusOf(i)===S.fStatus)&&(S.fKat==='semua'||i.kategori===S.fKat);
+  });
+  if(!list.length){
+    box.append(h('div',{class:'empty',text:S.all.length?'Tidak ada pesan untuk filter ini.':'Belum ada pesan masuk. Bagikan tautan halaman ini ke siswa.'}));
+  }
+  list.forEach(function(i){box.append(adminCard(i));});
+  if(key){
+    var el=box.querySelector('[data-key="'+key+'"]');
+    if(el){el.focus(); try{if(s0!=null) el.setSelectionRange(s0,s1);}catch(e){}}
+  }
+}
+
+function renderAll(){renderTabs();renderBanner();renderMine();renderPapan();renderAdmin();}
+
+/* ---------- data ---------- */
+async function loadPapan(){
+  var r=await sb.from('pesan').select('id,kategori,isi,nama,created_at,balasan,balasan_at')
+    .eq('tayang',true).eq('hidden',false).order('created_at',{ascending:false}).limit(200);
+  if(r.error) throw r.error;
+  S.papan=r.data||[]; S.ok.papan=true;
+}
+async function loadMine(){
+  var r=await sb.rpc('pesan_saya',{p_token:S.token});
+  if(r.error) throw r.error;
+  S.mine=r.data||[]; S.ok.mine=true;
+}
+async function loadAdmin(){
+  var r=await sb.from('pesan').select('*').order('created_at',{ascending:false}).limit(500);
+  if(r.error) throw r.error;
+  S.all=r.data||[]; S.ok.all=true;
+}
+async function refresh(){
+  if(!sb) return;
+  try{
+    await Promise.all([loadPapan(),loadMine(),S.isAdmin?loadAdmin():null]);
+    S.err=false;
+  }catch(e){S.err=true;}
+  renderAll();
+}
+async function checkAdmin(){
+  S.isAdmin=false;
+  try{
+    var s=await sb.auth.getSession();
+    if(s.data&&s.data.session){
+      var r=await sb.rpc('is_admin');
+      S.isAdmin=(r.data===true);
+    }
+  }catch(e){}
+}
+
+/* ---------- kirim ---------- */
+function showErr(m){var e=$('#err'); e.textContent=m; e.hidden=!m;}
+async function onSubmit(ev){
+  ev.preventDefault(); showErr('');
+  if(!sb){showErr('Aplikasi belum terhubung ke database.');return;}
+  var isi=$('#isi').value.trim(), kat=document.querySelector('input[name=kat]:checked').value;
+  var anon=document.querySelector('input[name=as]:checked').value==='anon', nama=$('#nama').value.trim();
+  if(isi.length<10){showErr('Tulis minimal 10 karakter supaya pesanmu jelas.');return;}
+  if(!anon&&nama.length<2){showErr('Isi namamu, atau pilih Anonim.');return;}
+  if(BUTUH_KODE&&!$('#kodeSekolah').value.trim()){showErr('Isi kode sekolah dulu.');return;}
+  var bad=cariKasar(isi+' '+(anon?'':nama));
+  if(bad.length){showErr('Pesanmu mengandung kata yang tidak sopan ('+bad.join(', ')+'). Ganti dulu, lalu kirim lagi.');return;}
+  var btn=$('#kirimBtn'); btn.disabled=true;
+  try{
+    var r=await sb.rpc('kirim_pesan',{p_token:S.token,p_kategori:kat,p_isi:isi,p_nama:anon?'':nama,p_anonim:anon,p_papan:$('#papanOk').checked,p_kode:$('#kodeSekolah').value.trim()});
+    if(r.error) throw r.error;
+    $('#isi').value=''; $('#hitung').textContent='0/600';
+    toast('Terkirim. Pesanmu sudah masuk ke OSIS.');
+    await refresh();
+  }catch(e){showErr(errMsg(e));}
+  btn.disabled=!sb;
+}
+
+/* ---------- login admin ---------- */
+async function onLogin(ev){
+  ev.preventDefault();
+  var box=$('#loginErr'); box.hidden=true;
+  if(!sb){box.textContent='Belum terhubung ke database.';box.hidden=false;return;}
+  var btn=$('#loginBtn'); btn.disabled=true;
+  try{
+    var r=await sb.auth.signInWithPassword({email:$('#email').value.trim(),password:$('#sandi').value});
+    if(r.error) throw r.error;
+    await checkAdmin();
+    if(!S.isAdmin){await sb.auth.signOut(); throw new Error('BUKAN_ADMIN');}
+    $('#sandi').value='';
+    await refresh();
+  }catch(e){box.textContent=errMsg(e);box.hidden=false;}
+  btn.disabled=false;
+}
+async function onLogout(){
+  try{await sb.auth.signOut();}catch(e){}
+  S.isAdmin=false; S.all=[]; S.ok.all=false;
+  location.hash='#kirim'; renderAll();
+}
+
+/* ---------- mulai ---------- */
+$('#form').addEventListener('submit',onSubmit);
+$('#loginForm').addEventListener('submit',onLogin);
+$('#logoutBtn').addEventListener('click',onLogout);
+$('#isi').addEventListener('input',function(e){$('#hitung').textContent=e.target.value.length+'/600';});
+document.querySelectorAll('input[name=as]').forEach(function(r){
+  r.addEventListener('change',function(){$('#namaWrap').hidden=(document.querySelector('input[name=as]:checked').value==='anon');});
+});
+$('#kodeWrap').hidden=!BUTUH_KODE;
+window.addEventListener('hashchange',renderTabs);
+tick(); setInterval(tick,1000);
+renderAll();
+(async function(){
+  if(sb){await checkAdmin(); await refresh();}
+  setInterval(function(){if(!document.hidden) refresh();},12000);
+})();
+})();
+</script>
+</body>
+</html>
