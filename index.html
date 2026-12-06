@@ -157,10 +157,15 @@ input[type=email],input[type=password]{width:100%;border:1.5px solid var(--line)
     <div class="clock" role="timer" aria-label="Jam sekarang"><b id="jam">--:--:--</b><span id="tgl"></span></div>
   </header>
 
-  <nav class="tabs" aria-label="Menu">
+  <nav class="tabs" id="siswaNav" aria-label="Menu">
     <a href="#kirim" id="t-kirim">Kirim pesan</a>
     <a href="#papan" id="t-papan">Papan aspirasi</a>
     <a href="#admin" id="t-admin" hidden>Admin <span class="count" id="n-baru" hidden>0</span></a>
+  </nav>
+
+  <nav class="tabs" id="adminNav" aria-label="Menu admin" hidden>
+    <a href="#admin" aria-current="page">Admin <span class="count" id="n-baru2" hidden>0</span></a>
+    <a href="#kirim">← Kembali ke halaman siswa</a>
   </nav>
 
   <div id="banner" class="banner" role="status" hidden></div>
@@ -357,9 +362,11 @@ function renderTabs(){
     $('#p-'+k).hidden=(t!==k);
   });
   $('#t-admin').hidden=!S.isAdmin;
-  $('#adminLink').hidden=S.isAdmin;
+  $('#siswaNav').hidden=(t==='admin');
+  $('#adminNav').hidden=(t!=='admin');
+  $('#adminLink').hidden=S.isAdmin||t==='admin';
   var baru=S.all.filter(function(i){return statusOf(i)==='baru';}).length;
-  var c=$('#n-baru'); c.textContent=baru; c.hidden=!(S.isAdmin&&baru>0);
+  ['#n-baru','#n-baru2'].forEach(function(id){var c=$(id); c.textContent=baru; c.hidden=!(S.isAdmin&&baru>0);});
   $('#adminLoginBox').hidden=S.isAdmin;
   $('#adminBox').hidden=!S.isAdmin;
 }
